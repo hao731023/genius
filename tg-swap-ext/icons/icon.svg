@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1a2e"/>
+      <stop offset="50%" style="stop-color:#16213e"/>
+      <stop offset="100%" style="stop-color:#1a1a2e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#30d158"/>
+      <stop offset="100%" style="stop-color:#0a84ff"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+
+  <!-- Outer ring glow -->
+  <circle cx="64" cy="64" r="42" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.3" filter="url(#glow)"/>
+
+  <!-- Swap arrows circle -->
+  <circle cx="64" cy="64" r="38" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+
+  <!-- Arrow 1 (top-left to bottom-right) -->
+  <g filter="url(#glow)">
+    <path d="M 45 50 L 75 50 L 75 42 L 90 55 L 75 68 L 75 60 L 45 60 Z" fill="#30d158"/>
+  </g>
+
+  <!-- Arrow 2 (bottom-right to top-left) -->
+  <g filter="url(#glow)">
+    <path d="M 83 78 L 53 78 L 53 86 L 38 73 L 53 60 L 53 68 L 83 68 Z" fill="#0a84ff"/>
+  </g>
+
+  <!-- Center dot -->
+  <circle cx="64" cy="64" r="4" fill="rgba(255,255,255,0.8)"/>
+
+  <!-- TG text -->
+  <text x="64" y="108" text-anchor="middle" font-family="SF Pro Display, -apple-system, sans-serif" font-size="16" font-weight="700" fill="rgba(255,255,255,0.9)">TG</text>
+</svg>

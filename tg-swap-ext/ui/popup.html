@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>TradeGenius 自动交易器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(145deg, #1a1a2e 0%, #16213e 50%, #1a1a2e 100%);
+      color: #f5f5f7;
+      font-size: 13px;
+      padding: 16px;
+      min-height: 400px;
+    }
+
+    /* 头部 */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #636366;
+      position: relative;
+    }
+
+    .status-indicator.connected {
+      background: #30d158;
+      box-shadow: 0 0 12px rgba(48, 209, 88, 0.6);
+    }
+
+    .status-indicator.running {
+      background: #ff9f0a;
+      box-shadow: 0 0 12px rgba(255, 159, 10, 0.6);
+      animation: glow 2s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 12px rgba(255, 159, 10, 0.6); }
+      50% { box-shadow: 0 0 20px rgba(255, 159, 10, 0.9); }
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #f5f5f7;
+      letter-spacing: -0.3px;
+    }
+
+    .version {
+      font-size: 11px;
+      color: #86868b;
+      padding: 3px 8px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 10px;
+    }
+
+    /* 作者信息栏 */
+    .author-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: #86868b;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+
+    .author-bar a {
+      color: #0a84ff;
+      text-decoration: none;
+    }
+
+    .author-bar a:hover {
+      text-decoration: underline;
+    }
+
+    /* 标签页导航 */
+    .tab-nav {
+      display: flex;
+      background: rgba(118, 118, 128, 0.12);
+      border-radius: 9px;
+      padding: 2px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: #86868b;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: #f5f5f7;
+    }
+
+    .tab-btn.active {
+      background: rgba(255,255,255,0.12);
+      color: #f5f5f7;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    /* 内容区 */
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* 毛玻璃卡片 */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    /* 状态行 */
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+    }
+
+    .info-row:not(:last-child) {
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .info-label {
+      color: #86868b;
+      font-size: 13px;
+    }
+
+    .info-value {
+      color: #f5f5f7;
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    .info-value.running {
+      color: #30d158;
+    }
+
+    .info-value.stopped {
+      color: #86868b;
+    }
+
+    .info-value.error {
+      color: #ff453a;
+    }
+
+    .info-value.connected {
+      color: #30d158;
+    }
+
+    .info-value.disconnected {
+      color: #ff453a;
+    }
+
+    .error-count {
+      color: #ff453a;
+    }
+
+    .connect-hint {
+      font-size: 11px;
+      color: #86868b;
+      padding: 0 0 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: none;
+    }
+
+    .connect-hint.show {
+      display: block;
+    }
+
+    /* 设置输入框 */
+    .setting-input {
+      width: 80px;
+      padding: 8px 12px;
+      background: rgba(118, 118, 128, 0.12);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: #f5f5f7;
+      font-size: 13px;
+      text-align: right;
+      transition: all 0.2s;
+    }
+
+    .setting-input:hover {
+      background: rgba(118, 118, 128, 0.18);
+    }
+
+    .setting-input:focus {
+      outline: none;
+      background: rgba(118, 118, 128, 0.24);
+      border-color: rgba(10, 132, 255, 0.5);
+    }
+
+    /* 结果提示 */
+    .result-toast {
+      font-size: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-toast::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .result-toast.success {
+      background: rgba(48, 209, 88, 0.15);
+      color: #30d158;
+    }
+
+    .result-toast.success::before {
+      background: #30d158;
+    }
+
+    .result-toast.error {
+      background: rgba(255, 69, 58, 0.15);
+      color: #ff453a;
+    }
+
+    .result-toast.error::before {
+      background: #ff453a;
+    }
+
+    /* 按钮区域 */
+    .action-area {
+      margin-top: 16px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .btn-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      letter-spacing: -0.2px;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #30d158;
+      color: #000;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #34da5c;
+      box-shadow: 0 4px 16px rgba(48, 209, 88, 0.3);
+    }
+
+    .btn-danger {
+      background: #ff453a;
+      color: #fff;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #ff5147;
+      box-shadow: 0 4px 16px rgba(255, 69, 58, 0.3);
+    }
+
+    .btn-secondary {
+      background: rgba(118, 118, 128, 0.24);
+      color: #f5f5f7;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(118, 118, 128, 0.36);
+    }
+
+    /* 页脚水印 */
+    .footer {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.06);
+      font-size: 11px;
+      color: #636366;
+      line-height: 1.7;
+    }
+
+    .footer a {
+      color: #0a84ff;
+      text-decoration: none;
+    }
+
+    .footer a:hover {
+      text-decoration: underline;
+    }
+
+    .footer-row {
+      margin-bottom: 4px;
+    }
+
+    .footer-row:last-child {
+      margin-bottom: 0;
+    }
+
+    /* 注意事项 */
+    .notice-card {
+      background: rgba(255, 159, 10, 0.1);
+      border: 1px solid rgba(255, 159, 10, 0.2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 16px;
+      margin-bottom: 10px;
+    }
+
+    .notice-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #ff9f0a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .notice-list {
+      font-size: 11px;
+      color: #a1a1a6;
+      line-height: 1.6;
+    }
+
+    .notice-item {
+      margin-bottom: 4px;
+      padding-left: 10px;
+      position: relative;
+    }
+
+    .notice-item::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: #ff9f0a;
+    }
+
+    .notice-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .notice-highlight {
+      color: #ff9f0a;
+    }
+
+    .support-card {
+      background: rgba(10, 132, 255, 0.1);
+      border: 1px solid rgba(10, 132, 255, 0.2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 0;
+      font-size: 11px;
+      color: #a1a1a6;
+      line-height: 1.6;
+    }
+
+    .support-card a {
+      color: #0a84ff;
+      text-decoration: none;
+    }
+
+    .support-card a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">
+      <div class="status-indicator" id="statusDot"></div>
+      <span class="title">TradeGenius 自动交易器</span>
+    </div>
+    <span class="version">v1.0</span>
+  </div>
+
+  <div class="author-bar">
+    <span>邀请码: <a href="https://www.tradegenius.com/ref/MO2GAW" target="_blank">MO2GAW</a></span>
+    <span>作者: 岳来岳会赚</span>
+    <span><a href="https://x.com/188888_x" target="_blank">X</a> | <a href="https://t.me/tg_188888_x" target="_blank">TG</a> | <a href="https://discord.gg/m9A8tF9Y3G" target="_blank">DC</a></span>
+  </div>
+
+  <div class="tab-nav">
+    <div class="tab-btn active" data-tab="status">兑换</div>
+    <div class="tab-btn" data-tab="spin">转盘</div>
+    <div class="tab-btn" data-tab="settings">设置</div>
+  </div>
+
+  <div class="tab-content active" id="tab-status">
+    <div class="glass-card">
+      <div class="info-row">
+        <span class="info-label">连接状态</span>
+        <span class="info-value" id="connectedStatus">未连接</span>
+      </div>
+      <div id="connectHint" class="connect-hint">请打开 TradeGenius 兑换+桥接页面并刷新</div>
+      <div class="info-row">
+        <span class="info-label">成功/失败</span>
+        <span class="info-value"><span id="loopCount">0</span> / <span id="errorCount" class="error-count">0</span></span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">剩余次数</span>
+        <span class="info-value" id="remainingCount">∞</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">运行状态</span>
+        <span class="info-value stopped" id="runningStatus">已停止</span>
+      </div>
+    </div>
+    <div id="lastResultBox"></div>
+    <div class="action-area">
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnStart">开始</button>
+        <button class="btn btn-danger" id="btnStop" disabled>停止</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnOnce">执行一次</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-spin">
+    <div class="glass-card">
+      <div class="info-row">
+        <span class="info-label">连接状态</span>
+        <span class="info-value" id="spinConnectedStatus">未连接</span>
+      </div>
+      <div id="spinConnectHint" class="connect-hint">请打开 TradeGenius 邀请页面并刷新</div>
+      <div class="info-row">
+        <span class="info-label">已旋转次数</span>
+        <span class="info-value" id="spinCount">0</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">运行状态</span>
+        <span class="info-value stopped" id="spinRunningStatus">已停止</span>
+      </div>
+    </div>
+    <div id="spinLastResultBox"></div>
+    <div class="action-area">
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnSpinAll">全部旋转</button>
+        <button class="btn btn-danger" id="btnSpinStop" disabled>停止</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="btnSpinOnce">旋转一次</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-content" id="tab-settings">
+    <div class="glass-card">
+      <div class="info-row">
+        <span class="info-label">最大次数 (0=无限)</span>
+        <input type="number" class="setting-input" id="maxLoops" value="100" min="0">
+      </div>
+      <div class="info-row">
+        <span class="info-label">间隔时间 (秒)</span>
+        <input type="number" class="setting-input" id="intervalSec" value="5" min="1" step="1">
+      </div>
+      <div class="info-row">
+        <span class="info-label">冷却时间 (秒)</span>
+        <input type="number" class="setting-input" id="cooldownSec" value="3" min="0" step="1">
+      </div>
+    </div>
+  </div>
+
+  <div class="notice-card">
+    <div class="notice-title">使用前必读</div>
+    <div class="notice-list">
+      <div class="notice-item">钱包需持有 <span class="notice-highlight">OP 链 ETH</span> 作为 Gas 费</div>
+      <div class="notice-item">确保钱包内有 <span class="notice-highlight">USDT 或 USDC</span> 余额</div>
+      <div class="notice-item"><span class="notice-highlight">每次兑换使用全部余额</span>，保留部分请先「管理余额」转出</div>
+      <div class="notice-item">首次使用建议先点「执行一次」测试</div>
+      <div class="notice-item">运行时请保持 TradeGenius 页面在前台</div>
+    </div>
+  </div>
+
+  <div class="support-card">
+    本工具免费开源，制作不易。如果对您有帮助，欢迎使用上方邀请码注册，是对作者最大的支持！遇到 Bug 或建议请联系作者，会尽快修复。
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
